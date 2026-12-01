@@ -12,6 +12,10 @@ This project is designed to upload data directly into a Google Sheet to allow ea
 - Visit their website: [West Valley Garden Website](https://sites.google.com/asu.edu/wvgardens/home?pli=1&authuser=0)
 - Join the collectives: [Garden Collectives Google Form](https://docs.google.com/forms/d/e/1FAIpQLSfNHjtANDLSJeDhMX6EAnx__SMTXAGMZ6BFAb1TGR2Uh8upAg/viewform)
 
+# How to Setup SheetDB
+
+Follow the software setup guide: https://docs.google.com/document/d/14XdjqmtCHXc9MnDcr4XP3yEidtkSaUbGzOePv01BgnU/edit?usp=sharing
+
 # How to Build / Upload
 You can use any arudino build tool like the IDE as long as you can install ArduinoJson, ArduinoHttpClient, and NTPClient.
 
