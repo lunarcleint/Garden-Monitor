@@ -36,6 +36,8 @@ arduino-cli core install arduino:renesas_uno # Install R4 Wifi board
 arduino-cli lib install ArduinoJson # Install JSON support
 arduino-cli lib install ArduinoHttpClient # Install Http support
 arduino-cli lib install NTPClient # Install NTP support
+arduino-cli lib install DallasTemperature # Install Temp Conversion
+arduino-cli lib install OneWire # Dependency for DallasTemperature
 ```
 - Now to build open a shell in the root of this project and run: 
 ```sh
@@ -56,4 +58,8 @@ Port       Protocol Type        Board Name FQBN Core
 /dev/ttyS0 serial   Serial Port Unknown
 
 > arduino-cli upload -p /dev/ttyS0 --fqbn arduino:renesas_uno:unor4wifi .
+```
+- To read the output (prints) use (make sure you fill in your port):
+```sh
+arduino-cli monitor -p <YOUR PORT>
 ```

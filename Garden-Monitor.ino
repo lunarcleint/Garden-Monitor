@@ -6,7 +6,7 @@
 #include "Arduino_LED_Matrix.h"
 #include "DisplayLogos.h"
 
-// Wifi Conectivity 
+// Wifi Conectivity
 #include <WiFiS3.h>
 #include <ArduinoHttpClient.h>
 #include <WiFiUdp.h>
@@ -19,14 +19,20 @@
 
 // Processing of data
 #include <time.h>
+#include <OneWire.h>
+#include <DallasTemperature.h>
+#include <math.h>
 
 void setup()
 {
   Serial.begin(9600);
-  while (!Serial) {;} // Wait for Serial for logging
+  while (!Serial)
+  {
+    ;
+  } // Wait for Serial for logging
 
   displayLogo();
-
+  startSensors();
   connectToWifi();
   setupRTC();
 }
@@ -34,27 +40,31 @@ void setup()
 // Display temp logo to show program loaded
 ArduinoLEDMatrix matrix;
 
-void displayLogo() {
+void displayLogo()
+{
   matrix.begin();
-  matrix.loadFrame(TestAnimation); 
+  matrix.loadFrame(TestAnimation);
 }
 
 const unsigned long PING_DISPLAY_TIME_MS = 1000;
 
-void displayPing() {
+void displayPing()
+{
   matrix.loadFrame(PingedAnimation);
   delay(PING_DISPLAY_TIME_MS);
   matrix.loadFrame(TestAnimation);
 }
 
 // Connect to Wifi
-const unsigned long WIFI_CONNECT_RETRY_MS = 500;
+const unsigned long WIFI_CONNECT_RETRY_MS = 2000;
 bool connectingToWifi = false;
 // Start at -1 to ignore inital connection
 int wifiDisconnects = -1;
 
-void connectToWifi() {
-  if (connectingToWifi) return;
+void connectToWifi()
+{
+  if (connectingToWifi)
+    return;
   wifiDisconnects++;
 
   Serial.print("Attempting to connect WiFi");
@@ -62,9 +72,14 @@ void connectToWifi() {
 
   WiFi.begin(SECRET_WIFI_NAME, SECRET_WIFI_PASS);
 
-  while (WiFi.status() != WL_CONNECTED) {
+  while (WiFi.status() != WL_CONNECTED)
+  {
     delay(WIFI_CONNECT_RETRY_MS);
-    Serial.print(".");
+    Serial.print("WIFI Status code: ");
+    Serial.print(WiFi.status());
+    Serial.println(", Retrying...");
+
+    WiFi.begin(SECRET_WIFI_NAME, SECRET_WIFI_PASS);
   }
 
   Serial.println("\nWiFi Connected!");
@@ -72,10 +87,10 @@ void connectToWifi() {
 }
 
 // Ping google.com
-bool pingGoogle() {
+bool pingGoogle()
+{
   return WiFi.ping("google.com") >= 0;
 }
-
 
 // Time stuff to get Unix time correctly
 // https://docs.arduino.cc/tutorials/uno-r4-wifi/rtc/
@@ -84,12 +99,14 @@ NTPClient timeClient(ntpUDP, NTP_SERVER, 0, 60000);
 
 const unsigned long RTC_CONNECT_RETRY_MS = 1000;
 
-void setupRTC() {
+void setupRTC()
+{
   RTC.begin();
 
   timeClient.begin();
 
-  while (!timeClient.forceUpdate()) {
+  while (!timeClient.forceUpdate())
+  {
     delay(RTC_CONNECT_RETRY_MS);
     Serial.println("NTP time sync failed!");
   }
@@ -107,14 +124,16 @@ const int unixEpochYear = 1900;
 // MST is 7 hours behind UTC
 const int utcToMST = 60 * 60 * 7;
 
-unsigned long getUnixTimestamp() {
+unsigned long getUnixTimestamp()
+{
   RTCTime currentTime;
   RTC.getTime(currentTime);
   return currentTime.getUnixTime();
 }
 
 // Generate Json for Http send
-String generateJson() {
+String generateJson()
+{
   JsonDocument document;
 
   unsigned long rawUnix = getUnixTimestamp();
@@ -124,16 +143,15 @@ String generateJson() {
   struct tm *timeInfo = gmtime(&timeUnix);
 
   // 11/10/2026
-  String dateString = String(timeInfo->tm_mon + 1) + "/"
-    + String(timeInfo->tm_mday) + "/"
-    + String(timeInfo->tm_year + unixEpochYear);
-  
+  String dateString = String(timeInfo->tm_mon + 1) + "/" + String(timeInfo->tm_mday) + "/" + String(timeInfo->tm_year + unixEpochYear);
+
   // 5:14AM
   String timeMinutesProper = (timeInfo->tm_min < 10 ? "0" : "") + String(timeInfo->tm_min);
 
   String timePostFix = timeInfo->tm_hour >= 12 ? "PM" : "AM";
   int timeHourProper = timeInfo->tm_hour % 12;
-  if (timeHourProper == 0) timeHourProper = 12; // When it turns to midnight / noon
+  if (timeHourProper == 0)
+    timeHourProper = 12; // When it turns to midnight / noon
 
   String timeString = String(timeHourProper) + ":" + timeMinutesProper + timePostFix;
 
@@ -156,7 +174,8 @@ HttpClient client = HttpClient(wifi, SHEET_DB_ENDPOINT, 443); // Port 443 for ht
 
 const String contentType = "application/json";
 
-bool postSheetDB() {
+bool postSheetDB()
+{
   String json = generateJson();
 
   Serial.println("Making POST request to SheetDB:");
@@ -174,16 +193,21 @@ bool postSheetDB() {
 }
 
 // Runs every 10 minutes
-void timerTick() {
-  if (WiFi.status() != WL_CONNECTED) 
+void timerTick()
+{
+  if (WiFi.status() != WL_CONNECTED)
     connectToWifi();
-  else {
-    if (postSheetDB()) {
+  else
+  {
+    if (postSheetDB())
+    {
       Serial.println("Uploaded to spreadsheet!");
       displayPing();
 
       wifiDisconnects = 0;
-    } else {
+    }
+    else
+    {
       Serial.println("Failed ping!");
     }
   }
@@ -193,12 +217,55 @@ void timerTick() {
 unsigned long prevTimerMS = -1;
 const unsigned long TEST_TIMER_MS = 1000 * 60 * 10;
 
-void loop() {
+void loop()
+{
   unsigned long currentMS = millis();
-  if (prevTimerMS == -1) prevTimerMS = currentMS + TEST_TIMER_MS;
+  if (prevTimerMS == -1)
+    prevTimerMS = currentMS + TEST_TIMER_MS;
 
-  if (currentMS - prevTimerMS >= TEST_TIMER_MS) {
+  if (currentMS - prevTimerMS >= TEST_TIMER_MS)
+  {
     prevTimerMS = currentMS;
     timerTick();
   }
+}
+
+// Moisture calculation based on darias code, 520 is the max and that means its the most dry
+/*
+void printMoistureStatus(int value) {
+  if (value <= 250) {
+    Serial.println("WARNING: Too wet!");
+  } else if (value > 250 && value <= 350) {
+    Serial.println("Action needed: wet");
+  } else if (value >= 520) {
+    Serial.println("WARNING: Too dry");
+  } else if (value >= 400 && value < 520) {
+    Serial.println("Action needed: dry");
+  } else {
+    Serial.println("Moisture level: Good"); // ????
+  }
+}
+*/
+double moisturePercentage(int rawAnalogue)
+{
+  double percentage = 1.0 - (rawAnalogue / 520.0);
+  return round(percentage * 100.0);
+}
+
+// Temperature reading based on darias code
+const int ONE_WIRE_BUS = A1;
+
+OneWire oneWire(ONE_WIRE_BUS);
+DallasTemperature sensors(&oneWire);
+
+void startSensors()
+{
+  sensors.begin();
+}
+
+double readTempF(int sensorID)
+{
+  sensors.requestTemperatures();
+  double tempC = sensors.getTempCByIndex(sensorID);
+  return sensors.toFahrenheit(tempC);
 }
